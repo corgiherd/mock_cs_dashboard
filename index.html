@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS Command Center — Video Creation Startup X</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',system-ui,-apple-system,sans-serif;color:#1a1a1a;background:#f8f8f6;line-height:1.6;}
+.shell{max-width:1080px;margin:0 auto;padding:2rem 1.5rem 4rem;}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;flex-wrap:wrap;gap:12px;}
+.top-title{font-size:20px;font-weight:500;}
+.top-meta{font-size:12px;color:#888;letter-spacing:0.02em;}
+.tabs{display:flex;gap:4px;background:#eeede8;border-radius:8px;padding:3px;}
+.tab{padding:6px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:#666;transition:all 0.15s;}
+.tab.act{background:#fff;color:#1a1a1a;box-shadow:0 1px 3px rgba(0,0,0,0.08);}
+.tab:hover:not(.act){color:#1a1a1a;}
+.panel{display:none;}
+.panel.vis{display:block;}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;}
+.kpi-card{background:#fff;border-radius:10px;padding:1rem;border:1px solid #eee;}
+.kpi-label{font-size:12px;color:#888;margin-bottom:4px;letter-spacing:0.02em;}
+.kpi-value{font-size:22px;font-weight:500;}
+.kpi-sub{font-size:11px;color:#aaa;margin-top:2px;}
+.section{margin-bottom:2.5rem;}
+.s-title{font-size:15px;font-weight:500;margin-bottom:1rem;color:#1a1a1a;}
+.chart-row{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-bottom:2rem;}
+.stage-row{display:grid;grid-template-columns:1.15fr 0.85fr;gap:20px;margin-bottom:1rem;}
+.chart-wrap{position:relative;width:100%;}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px;font-size:12px;color:#888;}
+.li{display:flex;align-items:center;gap:4px;}
+.ld{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{text-align:left;font-weight:500;padding:7px 8px;border-bottom:1px solid #ddd;color:#888;font-size:10px;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;}
+.tbl td{padding:7px 8px;border-bottom:1px solid #f0f0f0;}
+.tbl tr:hover td{background:#fafaf8;}
+.pill{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:500;white-space:nowrap;}
+.p-crit{background:#FCEBEB;color:#791F1F;}
+.p-high{background:#FAEEDA;color:#633806;}
+.p-med{background:#E6F1FB;color:#0C447C;}
+.p-low{background:#E1F5EE;color:#085041;}
+.p-vhi{background:#EEEDFE;color:#3C3489;}
+.p-mhi{background:#E6F1FB;color:#0C447C;}
+.p-mlo{background:#FAEEDA;color:#633806;}
+.filter-row{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap;}
+.fb{padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid #ddd;background:#fff;color:#666;transition:all 0.15s;font-family:inherit;}
+.fb:hover{border-color:#bbb;}
+.fb.act{background:#E6F1FB;color:#0C447C;border-color:#B5D4F4;}
+.ib{background:#fafaf8;border-radius:10px;padding:12px 16px;font-size:13px;color:#666;line-height:1.6;margin-bottom:1.5rem;border-left:3px solid #AFA9EC;}
+.ib strong{color:#1a1a1a;}
+
+.matrix-grid{display:grid;grid-template-columns:auto repeat(3,1fr) minmax(52px,1fr);gap:0;font-size:12px;margin-bottom:8px;}
+.matrix-header{padding:8px 4px;font-weight:500;font-size:9px;text-transform:uppercase;letter-spacing:0.03em;color:#888;text-align:center;border-bottom:1px solid #eee;white-space:nowrap;}
+.matrix-label{padding:6px 8px;font-size:11px;color:#888;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid #eee;line-height:1.4;}
+.ml-stage{font-weight:500;color:#1a1a1a;font-size:11px;}
+.ml-months{font-size:10px;color:#aaa;}
+.ml-chance{font-size:10px;}
+.matrix-cell{padding:6px;text-align:center;border-bottom:1px solid #eee;border-left:1px solid #eee;font-size:12px;line-height:1.5;}
+.mc-val{font-weight:500;}
+.mc-arr{font-size:10px;color:#aaa;}
+.axis-label{font-size:11px;color:#888;text-align:center;font-weight:500;}
+.y-axis-label{writing-mode:vertical-lr;transform:rotate(180deg);font-size:11px;color:#888;font-weight:500;display:flex;align-items:center;justify-content:center;padding-right:6px;}
+.matrix-outer{display:grid;grid-template-columns:auto 1fr;gap:0;}
+
+/* USER GUIDE */
+.guide h2{font-size:17px;font-weight:500;margin:2rem 0 0.75rem;color:#1a1a1a;}
+.guide h3{font-size:14px;font-weight:500;margin:1.5rem 0 0.5rem;color:#1a1a1a;}
+.guide p,.guide li{font-size:14px;color:#444;line-height:1.7;margin-bottom:0.5rem;}
+.guide ul{padding-left:1.25rem;margin-bottom:1rem;}
+.guide li{margin-bottom:0.75rem;}
+.guide table{width:100%;border-collapse:collapse;font-size:13px;margin:1rem 0;}
+.guide th{text-align:left;padding:8px 12px;background:#f0f0ec;font-weight:500;border-bottom:1px solid #ddd;color:#1a1a1a;}
+.guide td{padding:8px 12px;border-bottom:1px solid #eee;color:#444;}
+.guide .intro{font-size:14px;color:#666;line-height:1.7;background:#fafaf8;border-radius:10px;padding:16px 20px;border-left:3px solid #AFA9EC;margin-bottom:1.5rem;}
+
+@media(max-width:700px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .chart-row,.stage-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<div class="top-bar">
+  <div>
+    <div class="top-title">CS Command Center</div>
+    <div class="top-meta">Video Creation Startup X · Snapshot: March 15, 2026 · 500 accounts</div>
+  </div>
+  <div class="tabs">
+    <button class="tab act" onclick="showPanel('dash',this)">Dashboard</button>
+    <button class="tab" onclick="showPanel('guide',this)">User guide</button>
+  </div>
+</div>
+
+<!-- ========== DASHBOARD PANEL ========== -->
+<div class="panel vis" id="panel-dash">
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Total portfolio ARR</div><div class="kpi-value">$5.94M</div><div class="kpi-sub">median $9.9K per account</div></div>
+  <div class="kpi-card"><div class="kpi-label">Average health score</div><div class="kpi-value">64.9</div><div class="kpi-sub">66% in neutral zone</div></div>
+  <div class="kpi-card"><div class="kpi-label">Average NPS</div><div class="kpi-value">+57</div><div class="kpi-sub">51% excellent (70+)</div></div>
+  <div class="kpi-card"><div class="kpi-label">Seat utilization</div><div class="kpi-value">83.8%</div><div class="kpi-sub">active / contracted</div></div>
+</div>
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Video generation</div><div class="kpi-value">285,975 min</div><div class="kpi-sub">avg 572 min per account</div></div>
+  <div class="kpi-card"><div class="kpi-label">Video min / active seat</div><div class="kpi-value">75.6</div><div class="kpi-sub">median (mean skewed: 241)</div></div>
+  <div class="kpi-card"><div class="kpi-label">Open support tickets</div><div class="kpi-value">71</div><div class="kpi-sub">across 23 accounts</div></div>
+  <div class="kpi-card"><div class="kpi-label">Accounts at risk</div><div class="kpi-value">134</div><div class="kpi-sub">high + critical churn risk</div></div>
+</div>
+
+<div class="section" style="margin-top:1.5rem;">
+  <div class="s-title">Portfolio health distribution</div>
+  <div class="ib"><strong>Key insight:</strong> 66% of accounts sit in the neutral zone (health 60–79), meaning small interventions could shift many toward healthy. 27% are at risk or critical, representing $1.78M in ARR needing attention.</div>
+  <div class="chart-row">
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#085041"></span>Healthy (80+): 68</span><span class="li"><span class="ld" style="background:#378ADD"></span>Neutral (60–79): 299</span><span class="li"><span class="ld" style="background:#BA7517"></span>At risk (40–59): 101</span><span class="li"><span class="ld" style="background:#A32D2D"></span>Critical (&lt;40): 32</span></div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="c1"></canvas></div>
+    </div>
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#085041"></span>Healthy: $603K</span><span class="li"><span class="ld" style="background:#378ADD"></span>Neutral: $3.56M</span><span class="li"><span class="ld" style="background:#BA7517"></span>At risk: $1.33M</span><span class="li"><span class="ld" style="background:#A32D2D"></span>Critical: $456K</span></div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="c2"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="s-title">NPS sentiment and churn risk</div>
+  <div class="ib"><strong>Key insight:</strong> With the refined 4-tier scale, 51% of accounts score Excellent (70+) while 30% are Promoters (50–69). Only 13% are Detractors. Sentiment is strong, but it outpaces actual product adoption — a gap worth closing.</div>
+  <div class="chart-row">
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#085041"></span>Excellent (70+): 256</span><span class="li"><span class="ld" style="background:#5DCAA5"></span>Promoter (50–69): 152</span><span class="li"><span class="ld" style="background:#BA7517"></span>Passive (0–49): 27</span><span class="li"><span class="ld" style="background:#A32D2D"></span>Detractor (&lt;0): 65</span></div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="cNPS"></canvas></div>
+    </div>
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#085041"></span>Low: 177</span><span class="li"><span class="ld" style="background:#378ADD"></span>Medium: 189</span><span class="li"><span class="ld" style="background:#BA7517"></span>High: 69</span><span class="li"><span class="ld" style="background:#A32D2D"></span>Critical: 65</span></div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="cChurn"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="s-title">Contract stage × intervention window</div>
+  <div class="ib"><strong>Key insight:</strong> 68 high/critical-risk accounts are already past the midpoint of their contracts (months 7–12), leaving limited runway for course correction. Only 9 high/critical-risk accounts are in early stages where intervention success rates are highest. Most at-risk ARR requires urgent, targeted action now.</div>
+  <div class="stage-row">
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#534AB7"></span>Critical</span><span class="li"><span class="ld" style="background:#BA7517"></span>High</span><span class="li"><span class="ld" style="background:#378ADD"></span>Medium</span><span class="li"><span class="ld" style="background:#5DCAA5"></span>Low</span></div>
+      <div class="chart-wrap" style="height:280px;"><canvas id="cStage"></canvas></div>
+    </div>
+    <div>
+      <div class="s-title" style="font-size:13px;margin-bottom:4px;">Intervention priority matrix</div>
+      <div class="axis-label" style="margin-bottom:6px;">Churn risk →</div>
+      <div class="matrix-outer">
+        <div class="y-axis-label">Higher chance of success →</div>
+        <div class="matrix-grid">
+          <div class="matrix-header"></div><div class="matrix-header">Low</div><div class="matrix-header">Med.</div><div class="matrix-header">High</div><div class="matrix-header">Critical</div>
+          <div class="matrix-label"><span class="ml-stage">Adoption</span><span class="ml-months">Month 3</span><span class="ml-chance" style="color:#085041;">● Very high</span></div>
+          <div class="matrix-cell"><div class="mc-val">1</div><div class="mc-arr">$4K</div></div><div class="matrix-cell" style="background:#E6F1FB;"><div class="mc-val">21</div><div class="mc-arr">$261K</div></div><div class="matrix-cell" style="background:#FAEEDA;"><div class="mc-val">3</div><div class="mc-arr">$36K</div></div><div class="matrix-cell" style="background:#FCEBEB;"><div class="mc-val">6</div><div class="mc-arr">$74K</div></div>
+          <div class="matrix-label"><span class="ml-stage">Adopt & integrate</span><span class="ml-months">Months 4–6</span><span class="ml-chance" style="color:#378ADD;">● High</span></div>
+          <div class="matrix-cell"><div class="mc-val">49</div><div class="mc-arr">$526K</div></div><div class="matrix-cell" style="background:#E6F1FB;"><div class="mc-val">81</div><div class="mc-arr">$943K</div></div><div class="matrix-cell" style="background:#FAEEDA;"><div class="mc-val">32</div><div class="mc-arr">$363K</div></div><div class="matrix-cell" style="background:#FCEBEB;"><div class="mc-val">25</div><div class="mc-arr">$276K</div></div>
+          <div class="matrix-label"><span class="ml-stage">Adopt & expand</span><span class="ml-months">Months 7–9</span><span class="ml-chance" style="color:#BA7517;">● Medium</span></div>
+          <div class="matrix-cell"><div class="mc-val">77</div><div class="mc-arr">$834K</div></div><div class="matrix-cell"><div class="mc-val">57</div><div class="mc-arr">$718K</div></div><div class="matrix-cell" style="background:#FAEEDA;"><div class="mc-val">19</div><div class="mc-arr">$206K</div></div><div class="matrix-cell" style="background:#FCEBEB;"><div class="mc-val">22</div><div class="mc-arr">$299K</div></div>
+          <div class="matrix-label"><span class="ml-stage">Expand & renew</span><span class="ml-months">Months 10–12</span><span class="ml-chance" style="color:#A32D2D;">● Low</span></div>
+          <div class="matrix-cell"><div class="mc-val">50</div><div class="mc-arr">$606K</div></div><div class="matrix-cell"><div class="mc-val">30</div><div class="mc-arr">$378K</div></div><div class="matrix-cell" style="background:#FAEEDA;"><div class="mc-val">15</div><div class="mc-arr">$215K</div></div><div class="matrix-cell" style="background:#FCEBEB;"><div class="mc-val">12</div><div class="mc-arr">$203K</div></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#aaa;line-height:1.5;margin-top:6px;">Each cell shows account count and ARR at risk. Top-right = highest priority (high risk, most time to act). Bottom-right = urgent rescue or prepare to lose.</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="s-title">Adoption and engagement</div>
+  <div class="ib"><strong>Key insight:</strong> Seat utilization is bimodal — 50% are over-provisioned while 17% critically underutilize. 20% of accounts have adopted zero use cases. Video minutes per active seat has a median of 75.6 but a mean of 241, indicating a small number of power users skew the average dramatically.</div>
+  <div class="chart-row">
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#A32D2D"></span>Critical (&lt;50%): 84</span><span class="li"><span class="ld" style="background:#BA7517"></span>Under (50–79%): 143</span><span class="li"><span class="ld" style="background:#1D9E75"></span>Healthy (80–99%): 21</span><span class="li"><span class="ld" style="background:#378ADD"></span>Over (100%+): 252</span></div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="cUtil"></canvas></div>
+    </div>
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#AFA9EC"></span>Use cases adopted per account</span></div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="cUC"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="s-title">Expansion pipeline</div>
+  <div class="ib"><strong>Key insight:</strong> High-expansion accounts average only $8.2K ARR versus $13.4K for low-expansion. Expansion opportunities are concentrated in smaller accounts that need nurturing before upsell is viable. The 252 sub-$10K accounts represent the long tail — high volume, lower individual value.</div>
+  <div class="chart-row">
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#1D9E75"></span>ARR by expansion potential</span></div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="cExp"></canvas></div>
+    </div>
+    <div>
+      <div class="legend"><span class="li"><span class="ld" style="background:#AFA9EC"></span>Account count by ARR tier</span></div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="cTier"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="s-title">Priority accounts — highest ARR at risk</div>
+  <div class="filter-row">
+    <button class="fb act" onclick="ft('all',this)">All high/critical</button>
+    <button class="fb" onclick="ft('Critical',this)">Critical only</button>
+    <button class="fb" onclick="ft('High',this)">High only</button>
+  </div>
+  <div style="overflow-x:auto;">
+  <table class="tbl"><thead><tr><th>Account</th><th>ARR</th><th>Health</th><th>NPS</th><th>Seats</th><th>Tickets</th><th>Risk</th><th>Stage</th><th>Window</th><th>Vid/seat</th></tr></thead><tbody id="rb"></tbody></table>
+  </div>
+</div>
+
+</div><!-- end dashboard panel -->
+
+<!-- ========== USER GUIDE PANEL ========== -->
+<div class="panel" id="panel-guide">
+<div class="guide">
+
+<div class="intro"><strong>What this dashboard shows:</strong> A single-view health assessment of a 500-account SaaS portfolio, built from Video Creation Startup X customer success data as of March 15, 2026. It's designed to help CS teams prioritize their time by surfacing which accounts need attention, how urgently, and how much runway remains to act.</div>
+
+<h2>How to read it</h2>
+<p><strong>Start at the top.</strong> The eight KPI cards give you the portfolio snapshot in seconds: total ARR, average health, NPS sentiment, seat utilization, video engagement, support load, and the count of at-risk accounts. If any number looks off, the sections below explain why.</p>
+
+<h3>Work your way down by question:</h3>
+<ul>
+<li><strong>"How healthy is the portfolio?"</strong> → The health distribution section shows account counts and ARR across four tiers (Healthy, Neutral, At Risk, Critical). The most important takeaway: 66% of accounts sit in the neutral zone, meaning they're neither thriving nor failing — they're the highest-leverage group for proactive outreach.</li>
+<li><strong>"How do customers feel vs. how are they behaving?"</strong> → The NPS and churn risk section pairs sentiment (what customers say) with behavioral risk (what the data shows). A wide gap between positive NPS and poor health scores signals customers who like the product but aren't deeply using it.</li>
+<li><strong>"Where should I spend my time this week?"</strong> → The contract stage section is the most actionable. The bar chart shows risk distribution by how far accounts are into their contracts. The intervention priority matrix cross-references churn risk against time remaining — red-shaded cells in the upper rows are your "act now with highest chance of success" zone. Red cells in the bottom rows are "urgent rescue or prepare to lose."</li>
+<li><strong>"Are customers actually using the product?"</strong> → The adoption section covers seat utilization and use case depth. Watch for accounts with very low seat utilization or zero use cases — these are the most likely to churn silently.</li>
+<li><strong>"Where's the growth?"</strong> → The expansion section shows ARR by expansion potential and account size tiers.</li>
+<li><strong>"Which specific accounts need attention first?"</strong> → Scroll to the priority accounts table at the bottom. It lists the 15 highest-ARR accounts at high or critical churn risk, with their health scores, NPS, seat utilization, contract stage, intervention window, and video engagement. Use the filter buttons to narrow to Critical or High only.</li>
+</ul>
+
+<h2>Key definitions</h2>
+<table>
+<thead><tr><th>Term</th><th>Definition</th></tr></thead>
+<tbody>
+<tr><td>Health score</td><td>Raw score from the dataset (0–100) reflecting overall account health</td></tr>
+<tr><td>NPS tiers</td><td>Excellent (70+), Promoter (50–69), Passive (0–49), Detractor (&lt;0)</td></tr>
+<tr><td>Seat utilization</td><td>Active seats ÷ contracted seats, shown as a percentage</td></tr>
+<tr><td>Churn risk</td><td>Composite score combining health, seat utilization, NPS, support tickets, and use case adoption. Tiers: Critical (5+ points), High (3–4), Medium (1–2), Low (0)</td></tr>
+<tr><td>Contract stage</td><td>How far into their 12-month contract an account is, mapped to a lifecycle phase</td></tr>
+<tr><td>Intervention window</td><td>How much time remains for CS to influence the account before renewal — Very High (month 3), High (months 4–6), Medium (months 7–9), Low (months 10–12)</td></tr>
+<tr><td>Video min / active seat</td><td>Total video generation minutes divided by active seat count — a proxy for per-user engagement depth</td></tr>
+</tbody>
+</table>
+
+<h2>What this dashboard does not include</h2>
+<p>This is a point-in-time snapshot. It does not track changes over time (trending), nor does it include login frequency, feature-level adoption, revenue expansion/contraction history, or executive sponsor engagement data. These would be valuable additions in a production version.</p>
+
+</div>
+</div><!-- end guide panel -->
+
+</div><!-- end shell -->
+
+<script>
+function showPanel(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('vis'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('act'));
+  document.getElementById('panel-'+id).classList.add('vis');
+  el.classList.add('act');
+}
+
+const gc='rgba(0,0,0,0.06)',tc='rgba(0,0,0,0.45)';
+const G='#085041',Gl='#1D9E75',T='#5DCAA5',B='#378ADD',A='#BA7517',R='#A32D2D',P='#7F77DD',Pd='#534AB7',Gy='#B4B2A9',Gyd='#D3D1C7';
+
+const bo={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',titleColor:'#000',bodyColor:'rgba(0,0,0,0.65)',borderColor:'rgba(0,0,0,0.1)',borderWidth:1,cornerRadius:8,padding:10,titleFont:{weight:'500',size:13},bodyFont:{size:12}}},scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11}},border:{display:false}}}};
+function co(o){return JSON.parse(JSON.stringify(o));}
+const donut={responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{display:false},tooltip:bo.plugins.tooltip}};
+
+new Chart(document.getElementById('c1'),{type:'bar',data:{labels:['Healthy','Neutral','At risk','Critical'],datasets:[{data:[68,299,101,32],backgroundColor:[G,B,A,R],borderRadius:4}]},options:{...co(bo),plugins:{...bo.plugins,tooltip:{...bo.plugins.tooltip,callbacks:{label:c=>c.parsed.y+' accounts'}}}}});
+
+new Chart(document.getElementById('c2'),{type:'bar',data:{labels:['Healthy','Neutral','At risk','Critical'],datasets:[{data:[602800,3556100,1325100,455500],backgroundColor:[G,B,A,R],borderRadius:4}]},options:{...co(bo),scales:{...bo.scales,y:{...bo.scales.y,ticks:{...bo.scales.y.ticks,callback:v=>'$'+(v/1e6).toFixed(1)+'M'}}},plugins:{...bo.plugins,tooltip:{...bo.plugins.tooltip,callbacks:{label:c=>'$'+(c.parsed.y/1e3).toFixed(0)+'K'}}}}});
+
+new Chart(document.getElementById('cNPS'),{type:'doughnut',data:{labels:['Excellent (70+)','Promoter (50–69)','Passive (0–49)','Detractor (<0)'],datasets:[{data:[256,152,27,65],backgroundColor:[G,T,A,R],borderWidth:0,spacing:2}]},options:{...donut,plugins:{...donut.plugins,tooltip:{...bo.plugins.tooltip,callbacks:{label:c=>c.label+': '+c.parsed+' ('+Math.round(c.parsed/500*100)+'%)'}}}}});
+
+new Chart(document.getElementById('cChurn'),{type:'doughnut',data:{labels:['Low','Medium','High','Critical'],datasets:[{data:[177,189,69,65],backgroundColor:[G,B,A,R],borderWidth:0,spacing:2}]},options:{...donut,plugins:{...donut.plugins,tooltip:{...bo.plugins.tooltip,callbacks:{label:c=>c.label+': '+c.parsed+' ('+Math.round(c.parsed/500*100)+'%)'}}}}});
+
+new Chart(document.getElementById('cStage'),{type:'bar',data:{labels:[['Adoption','(mo 3)'],['Adopt &','integrate','(mos 4–6)'],['Adopt &','expand','(mos 7–9)'],['Expand &','renew','(mos 10–12)']],datasets:[
+{label:'Critical',data:[6,25,22,12],backgroundColor:Pd,borderRadius:3},
+{label:'High',data:[3,32,19,15],backgroundColor:A,borderRadius:3},
+{label:'Medium',data:[21,81,57,30],backgroundColor:B,borderRadius:3},
+{label:'Low',data:[1,49,77,50],backgroundColor:T,borderRadius:3}
+]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:9},autoSkip:false,maxRotation:0}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11}},border:{display:false}}},plugins:{legend:{display:false},tooltip:bo.plugins.tooltip}}});
+
+new Chart(document.getElementById('cUtil'),{type:'bar',data:{labels:['Critical\n(<50%)','Under-\nutilized','Healthy\n(80–99%)','Over-\nprovisioned'],datasets:[{data:[84,143,21,252],backgroundColor:[R,A,T,B],borderRadius:4}]},options:co(bo)});
+
+new Chart(document.getElementById('cUC'),{type:'bar',data:{labels:['0 use cases','1 use case','2 use cases','3 use cases','4 use cases'],datasets:[{data:[100,242,108,42,8],backgroundColor:[Gyd,'#AFA9EC',P,Pd,'#3C3489'],borderRadius:4}]},options:co(bo)});
+
+new Chart(document.getElementById('cExp'),{type:'bar',data:{labels:['High','Medium','Low'],datasets:[{data:[568200,1566300,3805000],backgroundColor:[T,B,Gy],borderRadius:4}]},options:{...co(bo),scales:{...bo.scales,y:{...bo.scales.y,ticks:{...bo.scales.y.ticks,callback:v=>'$'+(v/1e6).toFixed(1)+'M'}}},plugins:{...bo.plugins,tooltip:{...bo.plugins.tooltip,callbacks:{title:c=>c[0].label+' expansion potential',label:c=>'ARR: $'+(c.parsed.y/1e3).toFixed(0)+'K'}}}}});
+
+new Chart(document.getElementById('cTier'),{type:'bar',data:{labels:['<$10K','$10K–20K','$20K–30K','$30K+'],datasets:[{data:[252,149,88,11],backgroundColor:[Gyd,'#AFA9EC',P,Pd],borderRadius:4}]},options:co(bo)});
+
+const ar=[
+{n:"Company498",a:39600,h:62,np:-49,su:116,ot:5,cr:"High",st:"Adopt & expand",iw:"Medium low",vs:8.6},
+{n:"Company413",a:31200,h:0,np:-16,su:50,ot:0,cr:"Critical",st:"Expand & renew",iw:"Low",vs:1296.1},
+{n:"Company457",a:29700,h:45,np:-73,su:68,ot:0,cr:"Critical",st:"Adopt & integrate",iw:"Medium high",vs:7.8},
+{n:"Company401",a:29700,h:46,np:99,su:50,ot:0,cr:"High",st:"Adopt & expand",iw:"Medium low",vs:24.6},
+{n:"Company370",a:29200,h:55,np:52,su:25,ot:0,cr:"High",st:"Adopt & expand",iw:"Medium low",vs:20.1},
+{n:"Company454",a:28200,h:44,np:92,su:33,ot:0,cr:"Critical",st:"Adopt & integrate",iw:"Medium high",vs:75.3},
+{n:"Company380",a:28100,h:4,np:78,su:50,ot:0,cr:"Critical",st:"Adopt & expand",iw:"Medium low",vs:3.9},
+{n:"Company265",a:28000,h:46,np:91,su:18,ot:0,cr:"Critical",st:"Adopt & expand",iw:"Medium low",vs:75.4},
+{n:"Company393",a:27900,h:48,np:-55,su:130,ot:0,cr:"Critical",st:"Adopt & integrate",iw:"Medium high",vs:1.8},
+{n:"Company356",a:27600,h:36,np:100,su:10,ot:0,cr:"Critical",st:"Adopt & integrate",iw:"Medium high",vs:162.3},
+{n:"Company389",a:27500,h:41,np:-99,su:126,ot:0,cr:"Critical",st:"Adopt & expand",iw:"Medium low",vs:135.3},
+{n:"Company404",a:27200,h:35,np:-64,su:100,ot:0,cr:"Critical",st:"Expand & renew",iw:"Low",vs:45.1},
+{n:"Company478",a:26800,h:55,np:66,su:30,ot:0,cr:"High",st:"Expand & renew",iw:"Low",vs:93.7},
+{n:"Company328",a:26500,h:58,np:77,su:38,ot:0,cr:"High",st:"Adopt & expand",iw:"Medium low",vs:67.5},
+{n:"Company280",a:26100,h:37,np:69,su:25,ot:0,cr:"Critical",st:"Adopt & integrate",iw:"Medium high",vs:5.3}
+];
+
+function pc(r){return'pill p-'+(r==='Critical'?'crit':r==='High'?'high':r==='Medium'?'med':'low');}
+function pw(w){return'pill '+(w==='Low'?'p-crit':w==='Medium low'?'p-mlo':w==='Medium high'?'p-mhi':'p-vhi');}
+
+function renderT(f){
+  const rows=f==='all'?ar:ar.filter(r=>r.cr===f);
+  document.getElementById('rb').innerHTML=rows.map(r=>'<tr><td style="font-weight:500">'+r.n+'</td><td>$'+(r.a/1e3).toFixed(1)+'K</td><td>'+r.h+'</td><td style="color:'+(r.np<0?R:'inherit')+'">'+r.np+'</td><td>'+r.su+'%</td><td>'+r.ot+'</td><td><span class="'+pc(r.cr)+'">'+r.cr+'</span></td><td style="font-size:11px">'+r.st+'</td><td><span class="'+pw(r.iw)+'">'+r.iw+'</span></td><td>'+r.vs+'</td></tr>').join('');
+}
+
+function ft(f,el){
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('act'));
+  el.classList.add('act');
+  renderT(f);
+}
+renderT('all');
+</script>
+</body>
+</html>
